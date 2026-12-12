@@ -1,76 +1,83 @@
 # Architecture
 
-## Application layers
-1. **Presentation:** PHP pages render HTML forms and tables; CSS provides responsive styling.
-2. **Application logic:** PHP validates input, checks sessions/roles and coordinates workflows.
-3. **Data access:** `db.php` provides a PDO connection; prepared statements are used by page logic.
-4. **Database:** MySQL stores customers, admins, products, single-use codes, points ledger entries
-   and reward requests.
+## Technology stack and reasons
+- **PHP 8.1+**: server-rendered application logic and form handling; suitable for the requested PHP-only backend.
+- **MySQL 8.0+/MariaDB + InnoDB**: relational integrity, foreign keys, transactions and row-level locking for single-use code claims and points redemption.
+- **PDO**: parameterized SQL, exception-based error handling and native prepared statements.
+- **HTML5/CSS3**: accessible forms, tables and responsive layouts without JavaScript or Bootstrap.
 
-## Suggested folder structure
+## System architecture
 ```text
-customer-loyalty-rewards-system/
-├── admin/
-│   ├── login.php
-│   ├── dashboard.php
-│   ├── products.php
-│   ├── reward-codes.php
-│   ├── customers.php
-│   └── redemptions.php
-├── customer/
-│   ├── register.php
-│   ├── login.php
-│   ├── dashboard.php
-│   ├── claim-code.php
-│   ├── points-history.php
-│   └── redeem.php
-├── assets/
-│   └── css/
-│       └── style.css
-├── database/
-│   └── database.sql
-├── includes/
-│   ├── auth.php
-│   ├── csrf.php
-│   ├── functions.php
-│   └── header.php
-├── db.php
-├── index.php
-├── .env.example
-├── README.md
-├── ASSUMPTIONS.md
-├── ARCHITECTURE.md
-└── AI_LOG.md
++-----------------------+       HTTP forms / HTML       +----------------------+
+| Customer browser      | <---------------------------> | customer/*.php       |
++-----------------------+                               +----------+-----------+
+                                                                  |
++-----------------------+       HTTP forms / HTML                 |
+| Admin browser         | <---------------------------> +----------v-----------+
++-----------------------+                               | admin/*.php          |
+                                                        | role/session checks  |
+                                                        +----------+-----------+
+                                                                   |
+                                                        +----------v-----------+
+                                                        | includes/session.php |
+                                                        | CSRF + session auth  |
+                                                        +----------+-----------+
+                                                                   |
+                                                        +----------v-----------+
+                                                        | db.php / PDO         |
+                                                        | prepared statements  |
+                                                        +----------+-----------+
+                                                                   |
+                                                        +----------v-----------+
+                                                        | MySQL / InnoDB       |
+                                                        | customers, admins,  |
+                                                        | products, codes,    |
+                                                        | rewards, redemptions,|
+                                                        | points ledger       |
+                                                        +---------------------+
 ```
 
-## Main workflows
-### Earn points
-Customer submits a box code -> normalize and hash it -> begin transaction -> lock matching
-unused code -> mark it redeemed by the customer -> insert positive `points_transactions`
-row -> increment `customers.points_balance` -> commit. Roll back on any failure.
+## Main application layers
+1. **Presentation:** PHP templates emit HTML; CSS files under `assets/css/` provide responsive styling.
+2. **Authentication/security:** `includes/session.php` starts secure session cookies, stores CSRF tokens and exposes customer/admin role checks.
+3. **Application logic:** pages validate form input, check role and coordinate code claims, points and reward requests.
+4. **Data access:** `db.php` creates a PDO connection with exception mode and native prepared statements.
+5. **Persistence:** MySQL tables and constraints enforce relationships and important uniqueness rules.
 
-### Redeem points
-Customer submits a reward request -> begin transaction -> lock customer row -> confirm
-sufficient balance -> deduct points -> insert `reward_redemptions` row and negative ledger
-transaction -> commit. If later rejected/cancelled, add a refund ledger row and restore balance.
+## Database design
+- `customers`: identity, password hash, account status and cached points balance.
+- `admins`: factory administrator identity, password hash and account status.
+- `products`: product/SKU and points-per-box setting.
+- `reward_codes`: product-linked code hash, points value, state and redemption owner/time.
+- `points_transactions`: append-only-style ledger for earn/redeem/refund/adjustment events.
+- `rewards`: reward catalogue name, description, points cost and active state.
+- `reward_redemptions`: customer, selected reward snapshot, unique reference, idempotency key, points spent and fulfilment status.
+- `reward_code_attempts`: authenticated customer's invalid/already-used/disabled/successful claim attempt log.
 
-### Admin management
-Admin authenticates -> session role is checked on every admin page -> creates products and
-generates unique codes -> reviews customers and reward requests -> records decisions and
-adjustments with an admin reference.
+## Relationships
+```text
+products 1 -------- many reward_codes
+customers 1 ------- many reward_codes (redeemed_by)
+customers 1 ------- many points_transactions
+customers 1 ------- many reward_redemptions
+rewards 1 --------- many reward_redemptions
+reward_codes 1 ---- 0..1 earning points_transactions (unique reward_code_id constraint)
+reward_redemptions 1 -- many points_transactions (redeem/refund ledger entries)
+admins 1 ---------- many admin-processed redemptions/adjustments
+customers 1 ------- many reward_code_attempts
+```
 
-## Database relationship summary
-- `products` 1-to-many `reward_codes`
-- `customers` 1-to-many `reward_codes` (codes claimed by a customer)
-- `customers` 1-to-many `points_transactions`
-- `customers` 1-to-many `reward_redemptions`
-- `reward_codes` 1-to-many `points_transactions` structurally, but application logic should
-  permit only one `earn` transaction per code (enforce with an additional unique constraint
-  on `reward_code_id` for earning rows if desired, or use a dedicated unique claim table).
-- `reward_redemptions` 1-to-many `points_transactions` structurally; application logic should
-  create one initial redeem transaction and any later refund transaction.
-- `admins` 1-to-many processed redemptions and adjustment transactions.
+## Critical workflows
+### Claim box code
+Normalize submitted code -> hash it -> start transaction -> select matching code `FOR UPDATE` -> verify unused and active -> mark redeemed -> increment customer's balance by the database-stored code value -> insert earning ledger row -> record attempt -> commit. Roll back on failure. A unique index on `points_transactions.reward_code_id` is a second duplicate-earning safeguard.
 
-## Important implementation rule
-Never update a customer's points balance without inserting the matching ledger transaction
-in the same database transaction. Use row locks to avoid race conditions.
+### Redeem a reward
+Validate CSRF and submitted reward ID -> start transaction -> lock customer row -> read active reward and its server-side cost -> verify sufficient balance -> deduct points with a guarded update -> insert redemption with unique reference/idempotency key -> insert negative ledger row -> commit. Never trust a points amount sent by the browser.
+
+### Admin access
+Admin login verifies a password hash and regenerates the session ID. Protected admin pages call `require_admin_login()`. Customer pages similarly require a customer session where needed.
+
+## Known scope limitations
+- There is no sales/invoice/order table. Customer purchase history is successful reward-code claim history, not a complete purchase record.
+- Physical reward stock, shipping and dispatch are not integrated.
+- The current suspicious-attempt table is customer-linked and does not log anonymous attempts.
