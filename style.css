@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #1f2937; background: #f3f6fa; }
+.container { width: min(100% - 32px, 1000px); margin: 0 auto; }
+.site-header { background: #173b65; color: #fff; padding: 28px 0; }
+.site-header h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.4rem); }
+.site-header p { margin: 6px 0 0; }
+.card { background: #fff; margin: 28px 0; padding: 26px; border-radius: 12px; box-shadow: 0 5px 20px rgba(20, 40, 70, .07); }
+.card h2 { margin-top: 0; color: #173b65; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.button { display: inline-block; padding: 11px 17px; border-radius: 7px; background: #1769aa; color: #fff; text-decoration: none; font-weight: 700; }
+.button:hover { background: #104d80; }
+.button-secondary { background: #287a58; }
+.button-outline { background: #fff; color: #173b65; border: 1px solid #173b65; }
+.footer { color: #667085; padding: 10px 0 30px; font-size: .9rem; }
+@media (max-width: 560px) { .card { padding: 19px; } .actions { flex-direction: column; } .button { text-align: center; } }
+
+
+/* Customer Loyalty Rewards System branded home page */
+.site-kicker { margin: 0 0 8px; font-size: .75rem; font-weight: 800; letter-spacing: .18em; opacity: .85; }
+.home-main { padding-top: 34px; padding-bottom: 28px; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, .9fr); gap: 28px; align-items: center; }
+.home-hero h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); margin: 8px 0 12px; color: #173b65; }
+.home-hero p { color: #526174; }
+.home-label { color: #1769aa; font-size: .75rem; font-weight: 800; letter-spacing: .12em; }
+.home-hero .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.home-hero .actions .button { width: auto; min-width: 175px; margin: 0; text-align: center; text-decoration: none; }
+.button-secondary { background: #eaf2f9; color: #173b65; }
+.button-secondary:hover { background: #d8e8f5; }
+.admin-entry { margin-top: 22px; font-size: .9rem; }
+.steps-card { background: #f2f7fc; border: 1px solid #dce8f3; border-radius: 12px; padding: 22px; }
+.steps-card h3 { margin-top: 0; color: #173b65; }
+.steps-card li { padding: 5px 0 5px 4px; color: #475467; }
+@media (max-width: 700px) { .home-hero { grid-template-columns: 1fr; } .home-hero .actions { flex-direction: column; } .home-hero .actions .button { width: 100%; } }
