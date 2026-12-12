@@ -25,3 +25,11 @@ tested in separate steps before the system is used with real customers.
 - Codes are random, stored as SHA-256 hashes, and linked to products with factory-defined points.
 - Claims use InnoDB transactions and `SELECT ... FOR UPDATE`; points are read from the database, not the submitted form.
 - Added a unique index on `points_transactions.reward_code_id` to guard against duplicate earning transactions.
+
+
+## Prompt: Loyalty Points and Rewards Redemption Module
+- Added admin rewards catalogue management with create and activate/deactivate actions.
+- Added customer reward redemption page, available balance, unique reference numbers and redemption history.
+- Redemption uses prepared statements, CSRF validation, row locks, guarded balance deduction and a single transaction for redemption + balance + points ledger.
+- Added migration for reward_id, redemption_reference and unique submission_key to prevent duplicate form submissions.
+- Added responsive CSS and setup documentation.
