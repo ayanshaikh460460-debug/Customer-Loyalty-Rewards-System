@@ -1,36 +1,12 @@
 <?php
-/**
- * Central PDO database connection.
- * Set DB_HOST, DB_NAME, DB_USER and DB_PASS as server environment variables,
- * or replace the safe local-development defaults below.
- */
+declare(strict_types=1);
 
-$host = "localhost";
-$dbname = "customer_loyalty_rewards";
-$username = "root";
-$password = "";
-
-try {
-
-    $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-        $username,
-        $password
-    );
-
-    $pdo->setAttribute(
-        PDO::ATTR_ERRMODE,
-        PDO::ERRMODE_EXCEPTION
-    );
-
-    $pdo->setAttribute(
-        PDO::ATTR_DEFAULT_FETCH_MODE,
-        PDO::FETCH_ASSOC
-    );
-
-} catch (PDOException $e) {
-
-    die("Database Connection Error: " . $e->getMessage());
-
-}
-?>
+$dbHost = getenv('DB_HOST') ?: '127.0.0.1';
+$dbPort = getenv('DB_PORT') ?: '3307';
+$dbName = getenv('DB_NAME') ?: 'customer_loyalty_rewards';
+$dbUser = getenv('DB_USER') ?: 'root';
+$dbPass = getenv('DB_PASS') ?: '';
+$dsn = "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset=utf8mb4";
+$options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false];
+try { $pdo = new PDO($dsn, $dbUser, $dbPass, $options); }
+catch (PDOException $exception) { error_log('Database connection failed: ' . $exception->getMessage()); http_response_code(500); exit('The application is temporarily unavailable. Please try again later.'); }

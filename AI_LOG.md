@@ -17,3 +17,11 @@ schema, required starter files and explanations.
 This prompt creates the project foundation and documentation. Customer/admin workflow pages
 are listed in the planned structure but are not yet implemented. They should be developed and
 tested in separate steps before the system is used with real customers.
+
+
+## Prompt: Product Purchase Verification and Reward Code System
+- Added admin setup/login/logout, product creation and reward-code generation/export.
+- Added customer reward-code claim page and dashboard link.
+- Codes are random, stored as SHA-256 hashes, and linked to products with factory-defined points.
+- Claims use InnoDB transactions and `SELECT ... FOR UPDATE`; points are read from the database, not the submitted form.
+- Added a unique index on `points_transactions.reward_code_id` to guard against duplicate earning transactions.
